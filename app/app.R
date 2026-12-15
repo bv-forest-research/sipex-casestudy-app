@@ -29,12 +29,14 @@ category_labels <- c(
 wms_url <- "https://maps.skeenasalmon.info/geoserver/ows"
 
 wms_layers <- c(
+  "Forest Types"               = "geonode:bec_zones_bc_clip",
   "Timber Supply Areas"        = "geonode:tsa_boundaries_py_bc_3005",
   "Tree Farm Licenses"         = "geonode:tree_farm_license_py_bc_3005",
   "Natural Resource Districts" = "geonode:natural_resource_district_py_bc_3005"
 )
 
 wms_z <- c(
+  "Forest Types"               = 5,
   "Timber Supply Areas"        = 10,
   "Natural Resource Districts" = 20,
   "Tree Farm Licenses"         = 30
@@ -102,10 +104,10 @@ find_site_locations <- function(x, results = list()) {
           name_key <- keys[grepl("name", keys, ignore.case = TRUE)]
           site_name <- if (length(name_key) >= 1) x[[name_key[1]]] else NA
           results[[length(results) + 1]] <- list(
-              name = site_name, lat = lat_val, lng = lng_val,
-              lat_raw = trimws(as.character(x[[lat_key[1]]])),
-              lng_raw = trimws(as.character(x[[lng_key[1]]]))
-            )
+            name = site_name, lat = lat_val, lng = lng_val,
+            lat_raw = trimws(as.character(x[[lat_key[1]]])),
+            lng_raw = trimws(as.character(x[[lng_key[1]]]))
+          )
           return(results)
         }
       }
@@ -520,7 +522,7 @@ server <- function(input, output, session) {
     
     for (nm in names(wms_layers)) {
       m <- m |> addWMSTiles(
-        baseUrl = wms_url,
+        baseUrl = if (nm == "Forest Types") "https://maps.skeenasalmon.info/geoserver/gwc/service/wms" else wms_url,
         layers = wms_layers[[nm]],
         group = nm,
         options = WMSTileOptions(
@@ -536,7 +538,7 @@ server <- function(input, output, session) {
         options = layersControlOptions(collapsed = TRUE),
         position = "topright"
       ) |>
-      hideGroup(setdiff(names(wms_layers), "Timber Supply Areas"))
+      hideGroup(setdiff(names(wms_layers), "Forest Types"))
     
     m <- m |>
       addEasyButton(easyButton(
@@ -679,17 +681,17 @@ server <- function(input, output, session) {
         )
       },
       
-      tagList(
-        h5(class = "details-subhead", paste0("Sites (", nrow(group), ")")),
-        tags$ul(class = "details-site-list",
-                lapply(seq_len(nrow(group)), function(i) {
-                  tags$li(paste0(group$lat_raw[i], ", ", group$lng_raw[i]))
-                })
-        )
-      ),
+      # tagList(
+      #   h5(class = "details-subhead", paste0("Sites (", nrow(group), ")")),
+      #   tags$ul(class = "details-site-list",
+      #           lapply(seq_len(nrow(group)), function(i) {
+      #             tags$li(paste0(group$lat_raw[i], ", ", group$lng_raw[i]))
+      #           })
+      #   )
+      # ),
       
       a(class = "details-link-button", href = group$dataset_url[1],
-        target = "_blank", rel = "noopener", "View Full Resource \u2192")
+        target = "_blank", rel = "noopener", "View Full Summary \u2192")
     )
   })
 }
